@@ -14,6 +14,7 @@ Claude Code에서 쓰는 스킬을 모아 둔 레포입니다. 레포를 받아 
 |---|---|---|
 | [taesan-interview](#taesan-interview) | 아이디어나 요청이 막연해서 무엇부터 정해야 할지 모를 때. 반복 업무를 절차로 굳히고 싶을 때 | AI 에이전트가 추가 질문 없이 실행할 수 있는 스펙 파일. 반복 업무면 고친 방식이 쌓이는 스킬 |
 | [taesan-writing](#taesan-writing) | 한국어 글을 새로 쓰거나 고칠 때. 주장하는 글(블로그, 칼럼), 업무 문서(보고서, 메일), 기술 문서(README), 영상 대본 | 논리 뼈대를 확인받고 쓴 뒤 독자 검증까지 거친 글 |
+| [browser](#browser) | 브라우저로 사이트를 조작하거나, 로그인한 서비스에서 일하거나, localhost 웹앱을 테스트할 때 | 작업에 맞는 브라우저(ego lite 또는 Aside)로 나눠 처리한 결과 |
 
 ## 설치
 
@@ -127,6 +128,24 @@ AI가 쓴 티는 대부분 할 말이 없는 자리를 "시사하는 바가 크�
 - 글의 종류에 따라 구조와 문체를 달리합니다. 종류별 안내는 [`references/types.md`](skills/taesan-writing/references/types.md)에 있습니다.
 - 독자를 설득하는 기법은 가려서 씁니다. 가짜 긴급함, 지어낸 사례, 근거 없는 "전문가들은"은 쓰지 않습니다. 기준은 [`references/persuasion.md`](skills/taesan-writing/references/persuasion.md)에 있습니다.
 - 5단계에서 서브에이전트를 하나 쓰므로 시간과 토큰이 더 듭니다. 서브에이전트를 쓸 수 없는 환경에서는 검증하지 못했다고 알립니다.
+
+## browser
+
+브라우저 작업을 ego lite와 Aside 중 맞는 쪽에 나눠 맡깁니다. 기준은 "에이전트가 단계를 정확히 아는가"입니다.
+
+| | ego lite | Aside |
+|---|---|---|
+| 맡는 일 | localhost QA, 정해진 순서의 폼 입력, 목록 반복 추출, 파일 업·다운로드, canvas·스프레드시트 조작 | 절차가 모호한 로그인 사이트 작업, Gmail·Slack·Notion·Google 앱, 사용자 메모리·브라우징 기록 조회 |
+| 방식 | 에이전트가 스크립트로 직접 조작 | Aside 안의 에이전트에게 목표를 통째로 맡기거나 직접 조작 |
+
+- 공개 정보를 단순히 확인하는 일은 브라우저를 띄우지 않고 웹 검색으로 끝냅니다.
+- 서로 관계없는 작업은 두 브라우저에서 동시에 돌립니다. 한쪽이 로그인 벽이나 봇 차단에 막히면 다른 쪽으로 넘깁니다.
+- 결제, 메일 발송, 게시, 삭제처럼 바깥에 영향을 주는 동작은 이번에 요청받았을 때만 합니다.
+
+이 스킬은 ego lite와 Aside가 설치돼 있어야 제 역할을 합니다. 처음 쓸 때 둘이 있는지 확인하고, 빠진 것이 있으면 무엇이 안 되는지와 설치하면 무엇이 깔리는지 알린 뒤 승인을 받고 설치합니다. 거절하면 있는 도구만으로 진행하고, 그걸로 못 하는 부분은 못 했다고 알립니다. 직접 설치하려면 아래를 따릅니다.
+
+- ego lite: [lite.ego.app](https://lite.ego.app/)에서 받아 설치하고, 앱의 첫 실행 안내(온보딩)를 마칩니다. 온보딩이 `ego-browser` 명령을 등록합니다.
+- Aside: `curl -fsSL https://releases.aside.com/install.sh | bash`로 설치하고 `aside guide`를 실행합니다. Claude Code에 MCP로 붙이려면 `claude mcp add --scope user aside -- ~/.local/bin/aside mcp`.
 
 ## 이름
 
