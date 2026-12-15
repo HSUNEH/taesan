@@ -15,6 +15,7 @@ Claude Code에서 쓰는 스킬을 모아 둔 레포입니다. 레포를 받아 
 | [taesan-interview](#taesan-interview) | 아이디어나 요청이 막연해서 무엇부터 정해야 할지 모를 때. 반복 업무를 절차로 굳히고 싶을 때 | AI 에이전트가 추가 질문 없이 실행할 수 있는 스펙 파일. 반복 업무면 고친 방식이 쌓이는 스킬 |
 | [taesan-writing](#taesan-writing) | 한국어 글을 새로 쓰거나 고칠 때. 주장하는 글(블로그, 칼럼), 업무 문서(보고서, 메일), 기술 문서(README), 영상 대본 | 논리 뼈대를 확인받고 쓴 뒤 독자 검증까지 거친 글 |
 | [taesan-visual](#taesan-visual) | 랜딩 페이지, 스크롤 효과, 웹앱 화면, 모션 컴포넌트를 레퍼런스에 맞춰 만들거나 다듬을 때 | 레퍼런스와 비교한 점수가 90점을 넘은 웹 화면과 라운드별 점수 기록 |
+| [taesan-code-architecture](#taesan-code-architecture) | AI와 작업할수록 고친 곳 말고 다른 곳이 깨질 때. 새 프로젝트의 구조를 잡거나 엉킨 프로젝트를 정리할 때 (TypeScript, Python, Rust) | 사용자와 확인한 도메인 문서, 도메인을 가운데 둔 구조, 경계를 넘으면 실패하는 검사 명령 하나 |
 | [browser](#browser) | 브라우저로 사이트를 조작하거나, 로그인한 서비스에서 일하거나, localhost 웹앱을 테스트할 때 | 작업에 맞는 브라우저(ego lite 또는 Aside)로 나눠 처리한 결과 |
 
 ## 설치
@@ -160,6 +161,33 @@ AI가 쓴 티는 대부분 할 말이 없는 자리를 "시사하는 바가 크�
 - 라운드마다 서브에이전트를 하나 쓰므로 시간과 토큰이 더 듭니다. 서브에이전트를 쓸 수 없는 환경에서는 채점하지 못했다고 알리고, 레퍼런스와 결과를 나란히 보여준 뒤 판단을 맡깁니다.
 - 범위는 웹입니다. 네이티브 앱 화면을 요청하면 웹으로 구현해도 되는지 먼저 묻습니다.
 
+## taesan-code-architecture
+
+AI와 함께 코드를 짜도 망가지지 않게 아키텍처를 잡고 지킵니다. 지킬 비즈니스 규칙(도메인)을 사용자와 정해 가운데 두고, 그 경계를 글이 아니라 빌드와 린트 에러로 강제합니다.
+
+AI가 하나를 고치면서 다른 것을 깨는 것은 대개 핵심 규칙이 컨트롤러, DB 코드, 외부 API 호출 사이에 흩어져 있기 때문입니다. "도메인은 건드리지 마"를 규칙 파일에 적어도 에이전트는 사정이 생기면 넘습니다. 그래서 지킬 것을 먼저 글로 정하고, 넘는 순간 빌드가 실패하게 만듭니다. 빌드 타임 에러는 에이전트가 바로 알아채고 반드시 고칠 수 있는 에러입니다.
+
+| 단계 | 하는 일 |
+|---|---|
+| 1. 진단 | 지금 구조가 네 단계(아키텍처 없음, 레이어드, 헥사고날·어니언, 클린) 중 어디인지, 에이전트가 따라 할 나쁜 패턴이 몇 개인지 셉니다. 짧게 쓰고 버릴 코드면 여기서 멈춥니다 |
+| 2. 도메인 정하기 | 용어집, 깨지면 안 되는 규칙, 절차(유스케이스), 바깥에 요구하는 규격(포트)을 `architecture/DOMAIN.md`에 쓰고 확인받습니다 |
+| 3. 구조 바꾸기 | `domain`, `application`, `adapters`, 조립 지점으로 나눕니다. 의존은 바깥에서 안쪽으로만 흐르고, 의존성 주입은 조립 지점에서만 합니다. 기존 프로젝트는 기능 하나씩 옮깁니다 |
+| 4. 경계를 에러로 | 안쪽이 바깥을 import하면 실패하게 합니다. 에러 메시지에 고치는 법을 씁니다. 이미 있는 위반은 개수를 기준선으로 잡아 늘지 않게 합니다 |
+| 5. 교정을 검사로 | 사용자가 에이전트를 교정하면 규칙 파일에 한 줄 더 쓰는 대신 구조, 린트, 테스트 순으로 검사를 늘립니다 |
+| 6. 도메인 보호 | 도메인을 고치기 전에 묻고, 고친 뒤에는 바뀐 규칙을 개발자가 아니어도 알 수 있게 보고합니다 |
+| 7. 독립 검증 | 작업을 보지 않은 서브에이전트가 `DOMAIN.md`와 diff만 보고 새어 나간 규칙, 경계 우회, 과설계를 찾습니다 |
+
+| 언어 | 경계 | 금지 API |
+|---|---|---|
+| TypeScript | dependency-cruiser, ESLint `no-restricted-imports` | ESLint `no-restricted-syntax` |
+| Python | import-linter | ruff `banned-api` |
+| Rust | 워크스페이스 크레이트 분리(어기면 컴파일 에러), cargo-deny | clippy `disallowed-methods` |
+
+- 같은 예제(글 수정 권한, 유해 글 검사 포트)를 세 언어로 보여주고, 설정은 실제 프로젝트에서 위반을 잡는지 확인했습니다. 언어별 설정은 [`references/`](skills/taesan-code-architecture/references/)에 있습니다.
+- DI, DDD, EDA, CQRS는 필요할 때만 씁니다. DDD에서는 용어집, 경계, 애그리거트, 값 객체만 가져오고, 이벤트(EDA)와 명령·조회 분리(CQRS)는 켜는 신호가 있을 때 가벼운 형태부터 넣습니다. 설명은 [`references/stages.md`](skills/taesan-code-architecture/references/stages.md)에 있습니다.
+- 도메인 파일을 고치기 전에 멈추게 하는 Claude Code 훅(`scripts/guard-domain.sh`)은 선택입니다. 프로젝트 설정을 바꾸므로 승인을 받고 겁니다.
+- 7단계에서 서브에이전트를 하나 쓰므로 시간과 토큰이 더 듭니다.
+
 ## browser
 
 브라우저 작업을 ego lite와 Aside 중 맞는 쪽에 나눠 맡깁니다. 기준은 "에이전트가 단계를 정확히 아는가"입니다.
@@ -241,5 +269,19 @@ AI가 쓴 티는 대부분 할 말이 없는 자리를 "시사하는 바가 크�
 | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) | 화면을 진행도의 함수로 만들어 아무 지점이나 찍기, 레퍼런스에서 배울 것과 가져가지 않을 것 적기, 강조색은 한 역할에만, 글이 읽힐 만큼 머무는 시간 |
 | [designbookmark](https://designbookmark.com/) | 모션 컴포넌트를 스프링 값 그대로 옮기는 방식, 방향 잡기 스킬은 하나만 켜기 |
 | [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) | 만든 쪽이 아닌 검토자에게 판정 맡기기, 서브에이전트를 못 띄우면 검토했다고 치지 않기 |
+
+</details>
+
+<details>
+<summary>taesan-code-architecture</summary>
+
+<br>
+
+| 출처 | 가져온 것 |
+|---|---|
+| [코드팩토리, 개발의 정석 1화: 아키텍처](https://www.youtube.com/watch?v=gP7l-Q3xW-g) | 아키텍처 없음에서 레이어드, 헥사고날·어니언, 클린으로 가는 흐름과 식당 비유, 포트와 어댑터로 의존을 뒤집기, 빌드 타임 에러가 가장 좋은 에러라는 관점, 도메인을 바꿀 때 허락받거나 보고하게 하는 하네스 |
+| [Lauren Tan, All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) | 구조와 결정적 검사에 먼저 투자하고 글은 마지막에 쓰기, 교정할 때마다 검사로 바꾸기, 코드베이스가 에이전트의 가장 큰 입력이라 나쁜 패턴이 복제된다는 관점, 판단이 필요한 API 금지, 디렉터리 구조로 맥락 주기, 우회를 정당화하는 주석 막기, 고치는 법을 담은 에러 메시지 |
+| [dryforge-ai/dryforge-plugin](https://github.com/dryforge-ai/dryforge-plugin) | 어기면 무엇이 깨지는지와 판정 방법을 댈 수 있을 때만 규칙으로 인정하기, 돌린 결과로만 통과시키기, 범위 밖에서 찾은 것은 기록하고 미루기 |
+| [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) | 작업을 보지 않은 검토자에게 문서와 diff만 넘기기, 서브에이전트를 못 띄우면 검토했다고 치지 않기 |
 
 </details>
